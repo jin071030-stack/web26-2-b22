@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나의 도서관리 앱 · jQuery</title>
+  <style>
+    :root {
+      --color-navy: #14324c;
+      --color-teal: #0b7d88;
+      --color-teal-dark: #096872;
+      --color-bg: #f3f7fb;
+      --color-surface: #ffffff;
+      --color-border: #dbe5ef;
+      --color-text: #1f3548;
+      --color-muted: #5f7487;
+      --color-danger: #b83049;
+      --color-success-bg: #dff5eb;
+      --color-success-ink: #166e4c;
+      --color-warn-bg: #ffeed9;
+      --color-warn-ink: #965616;
+      --shadow-card: 0 8px 24px rgba(20, 50, 76, 0.06);
+      --radius-card: 14px;
+      --radius-input: 9px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--color-bg);
+      color: var(--color-text);
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    /* 상단 헤더 */
+    .app-header {
+      background: linear-gradient(120deg, #103e6d 0%, #0a7f8a 100%);
+      color: #ffffff;
+      padding: 28px 24px 30px;
+    }
+
+    .header-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    .header-eyebrow {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    .app-header h1 {
+      margin: 4px 0 6px;
+      font-size: clamp(24px, 3.2vw, 34px);
+      line-height: 1.3;
+    }
+
+    .app-header p {
+      margin: 0;
+      color: #d8f5fc;
+      font-size: 15px;
+    }
+
+    /* 메인 컨테이너 */
+    .app-main {
+      max-width: 1200px;
+      margin: 22px auto 56px;
+      padding: 0 20px;
+    }
+
+    /* 상단 통계 카드 3개 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card,
+    .panel {
+      background-color: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+    }
+
+    .stat-card {
+      padding: 16px 20px;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-muted);
+    }
+
+    .stat-value {
+      display: block;
+      margin-top: 2px;
+      font-size: 29px;
+      font-weight: 800;
+      color: var(--color-navy);
+      line-height: 1.3;
+    }
+
+    /* 본문 2열 레이아웃 (좌: 등록/수정 폼, 우: 목록 표) */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--color-navy);
+    }
+
+    .panel-body {
+      padding: 19px 20px;
+    }
+
+    .step-badge {
+      background-color: #e6f9fd;
+      color: #085c75;
+      border-radius: 999px;
+      padding: 3px 11px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .display-count {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--color-muted);
+    }
+
+    /* 입력 폼 */
+    .form-field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .required-mark {
+      color: var(--color-danger);
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 12px;
+      border: 1px solid #c9d8e4;
+      border-radius: var(--radius-input);
+      background-color: #ffffff;
+      color: var(--color-text);
+      font: inherit;
+    }
+
+    input:focus,
+    select:focus {
+      outline: 2px solid #88c1df;
+      border-color: #1584b0;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    button:focus-visible {
+      outline: 3px solid #84c7db;
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .form-actions .btn-primary {
+      flex: 1;
+    }
+
+    .btn-primary {
+      background-color: var(--color-teal);
+      color: #ffffff;
+      border: 0;
+      border-radius: var(--radius-input);
+      padding: 11px 16px;
+      font-weight: 800;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--color-teal-dark);
+    }
+
+    .btn-secondary {
+      background-color: #f2f8ff;
+      color: #214f6e;
+      border: 1px solid #aec6d8;
+      border-radius: var(--radius-input);
+      padding: 10px 14px;
+      font-weight: 700;
+    }
+
+    .status-message {
+      min-height: 22px;
+      margin: 9px 0 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-teal);
+    }
+
+    .status-message.error {
+      color: var(--color-danger);
+    }
+
+    .form-hint {
+      margin-top: 14px;
+      padding: 11px 13px;
+      border-radius: var(--radius-input);
+      background-color: #f0f6fb;
+      color: var(--color-muted);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    /* 검색 · 필터 툴바 */
+    .list-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .list-toolbar input {
+      flex: 1;
+      min-width: 170px;
+      max-width: 290px;
+    }
+
+    .list-toolbar select {
+      width: auto;
+      min-width: 112px;
+    }
+
+    /* 도서 목록 표 */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .book-table {
+      width: 100%;
+      min-width: 590px;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .book-table th {
+      background-color: #eff5fa;
+      color: #35536b;
+      text-align: left;
+      font-size: 12px;
+      padding: 12px 11px;
+      white-space: nowrap;
+    }
+
+    .book-table td {
+      padding: 12px 11px;
+      border-bottom: 1px solid #edf2f7;
+      vertical-align: middle;
+    }
+
+    .book-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .book-title {
+      font-weight: 800;
+      color: #163e5c;
+    }
+
+    .book-publisher {
+      margin-top: 2px;
+      font-size: 11px;
+      color: #677c8f;
+    }
+
+    .status-tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      background-color: var(--color-success-bg);
+      color: var(--color-success-ink);
+    }
+
+    .status-tag.borrowed {
+      background-color: var(--color-warn-bg);
+      color: var(--color-warn-ink);
+    }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .btn-action {
+      border: 1px solid #c9dce9;
+      background-color: #f7fbff;
+      color: #205378;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .btn-action.danger {
+      border-color: #f0c4cd;
+      background-color: #fff6f7;
+      color: #aa2841;
+    }
+
+    .btn-action.return {
+      border-color: #b7e2d1;
+      background-color: #e7f6f1;
+      color: #137153;
+    }
+
+    .empty-row {
+      padding: 38px 16px !important;
+      text-align: center;
+      color: #778999;
+    }
+
+    .app-footnote {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #677a8c;
+    }
+
+    /* 반응형 디자인 */
+    @media (max-width: 850px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stats-grid {
+        gap: 10px;
+      }
+
+      .stat-card {
+        padding: 13px 14px;
+      }
+
+      .stat-value {
+        font-size: 24px;
+      }
+
+      .list-toolbar input {
+        max-width: none;
+      }
+
+      .panel-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .panel-body {
+        padding: 15px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .app-header {
+        padding: 24px 16px;
+      }
+
+      .app-main {
+        padding: 0 12px;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .stat-label {
+        font-size: 11px;
+      }
+
+      .book-table {
+        min-width: 530px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-eyebrow">BOOK MANAGEMENT / jQuery PRACTICE</div>
+      <h1>나의 도서관리 앱</h1>
+      <p>jQuery로 구현한 개인 도서 등록 · 검색 · 수정 · 삭제 · 대출/반납 관리 앱</p>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- 통계 카드 영역 -->
+    <section class="stats-grid" aria-label="도서 통계">
+      <div class="stat-card">
+        <span class="stat-label">전체 도서</span>
+        <strong id="totalCount" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">대출 가능</span>
+        <strong id="availableCount" class="stat-value">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">대출 중</span>
+        <strong id="borrowedCount" class="stat-value">0</strong>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <!-- 왼쪽: 도서 등록 · 수정 패널 -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>도서 등록 · 수정</h2>
+          <span class="step-badge">완성판</span>
+        </div>
+        <div class="panel-body">
+          <form id="bookForm" autocomplete="off">
+            <div class="form-field">
+              <label for="titleInput">도서명 <span class="required-mark">*</span></label>
+              <input id="titleInput" name="title" maxlength="100" placeholder="예: 처음 배우는 자바스크립트" required>
+            </div>
+            <div class="form-field">
+              <label for="authorInput">저자 <span class="required-mark">*</span></label>
+              <input id="authorInput" name="author" maxlength="80" placeholder="예: 홍길동" required>
+            </div>
+            <div class="form-field">
+              <label for="isbnInput">ISBN (선택)</label>
+              <input id="isbnInput" name="isbn" maxlength="24" placeholder="예: 978-89-1234-567-8">
+            </div>
+            <div class="form-field">
+              <label for="publisherInput">출판사 (선택)</label>
+              <input id="publisherInput" name="publisher" maxlength="80" placeholder="출판사명">
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="saveButton" class="btn-primary">도서 등록</button>
+              <button type="button" id="cancelButton" class="btn-secondary">수정 취소</button>
+            </div>
+            <p id="message" class="status-message" role="status" aria-live="polite"></p>
+          </form>
+
+          <div class="form-hint">
+            도서명과 저자는 필수 입력이며, ISBN은 하이픈·공백을 제외한 중복 등록을 제한합니다.<br>
+            변경된 모든 도서 및 대출 기록은 브라우저(localStorage)에 자동 저장됩니다.
+          </div>
+        </div>
+      </section>
+
+      <!-- 오른쪽: 도서 목록 및 검색 패널 -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>도서 목록</h2>
+          <span id="displayCount" class="display-count">0권 표시</span>
+        </div>
+        <div class="panel-body">
+          <div class="list-toolbar">
+            <input type="search" id="searchInput" aria-label="도서 검색" placeholder="도서명 / 저자 / ISBN 검색">
+            <select id="statusFilter" aria-label="대출 상태 필터">
+              <option value="all">전체 상태</option>
+              <option value="available">대출 가능</option>
+              <option value="borrowed">대출 중</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="book-table">
+            <thead>
+              <tr>
+                <th>도서명 · 출판사</th>
+                <th>저자</th>
+                <th>ISBN</th>
+                <th>상태</th>
+                <th>대출자</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="bookRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="app-footnote">
+      교육용 개인 도서관리 앱 · HTML5 / CSS Grid / jQuery 3.7.1 / localStorage 기반
+    </div>
+  </main>
+
+  <!-- jQuery 3.7.1 CDN -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script>
+    $(function () {
+      const STORAGE_KEY = 'book-manager-course-v1';
+
+      // 초기 예제 도서 5권 (저장된 데이터가 없을 때 사용)
+      const sampleBooks = [
+        {
+          id: 1,
+          title: '처음 배우는 자바스크립트',
+          author: '김도윤',
+          isbn: '978-89-1001-100-1',
+          publisher: '미래코딩',
+          status: 'available',
+          borrower: '',
+          borrowedAt: ''
+        },
+        {
+          id: 2,
+          title: '웹 개발 입문',
+          author: '이서연',
+          isbn: '978-89-1001-100-2',
+          publisher: '한빛교육',
+          status: 'available',
+          borrower: '',
+          borrowedAt: ''
+        },
+        {
+          id: 3,
+          title: '쉽게 배우는 HTML과 CSS',
+          author: '박준호',
+          isbn: '978-89-1001-100-3',
+          publisher: '정보문화사',
+          status: 'available',
+          borrower: '',
+          borrowedAt: ''
+        },
+        {
+          id: 4,
+          title: 'jQuery로 만드는 웹 UI',
+          author: '정민지',
+          isbn: '978-89-1001-100-4',
+          publisher: '테크프레스',
+          status: 'available',
+          borrower: '',
+          borrowedAt: ''
+        },
+        {
+          id: 5,
+          title: '인공지능과 웹 서비스',
+          author: '최하린',
+          isbn: '978-89-1001-100-5',
+          publisher: '미래코딩',
+          status: 'available',
+          borrower: '',
+          borrowedAt: ''
+        }
+      ];
+
+      // 원본 예제 배열을 직접 수정하지 않도록 복사본 반환
+      function cloneSamples() {
+        return sampleBooks.map(function (book) {
+          return Object.assign({}, book);
+        });
+      }
+
+      // 안내 및 오류 메시지 출력
+      function showMessage(text, isError) {
+        $('#message').text(text).toggleClass('error', Boolean(isError));
+      }
+
+      // localStorage에서 도서 목록 복원
+      function loadBooks() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved === null) {
+            return cloneSamples();
+          }
+          const parsed = JSON.parse(saved);
+          if (!Array.isArray(parsed)) {
+            throw new Error('저장된 도서 형식이 배열이 아닙니다.');
+          }
+          return parsed.filter(function (item) {
+            return item && Number.isInteger(item.id) && typeof item.title === 'string';
+          });
+        } catch (error) {
+          console.error('저장 데이터 복원 실패:', error);
+          showMessage('저장 데이터를 읽지 못해 예제 도서로 시작합니다.', true);
+          return cloneSamples();
+        }
+      }
+
+      // 현재 books 배열을 localStorage에 JSON 문자열로 저장
+      function persist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+          return true;
+        } catch (error) {
+          console.error('저장 실패:', error);
+          showMessage('저장에 실패했습니다. 브라우저 저장 공간을 확인하세요.', true);
+          return false;
+        }
+      }
+
+      // ISBN 비교용 정규화 (공백과 하이픈 제거, 소문자 통일)
+      function normalizeISBN(value) {
+        return String(value || '').replace(/[\s-]/g, '').toLowerCase();
+      }
+
+      // 새 도서 고유 ID 생성 (현재 최대 ID + 1)
+      function nextId() {
+        return Math.max(0, ...books.map(function (book) {
+          return book.id;
+        })) + 1;
+      }
+
+      // 상태 변수
+      let books = loadBooks();
+      let editingId = null; // null이면 신규 등록 모드, 숫자면 수정 모드
+
+      // 검색어 + 대출 상태 필터를 동시에 적용한 도서 목록 반환
+      function selectedBooks() {
+        const keyword = $('#searchInput').val().trim().toLocaleLowerCase();
+        const status = $('#statusFilter').val();
+
+        return books.filter(function (book) {
+          const searchable = [book.title, book.author, book.isbn || '']
+            .join(' ')
+            .toLocaleLowerCase();
+          const matchesText = searchable.includes(keyword);
+          const matchesStatus = status === 'all' || book.status === status;
+          return matchesText && matchesStatus;
+        });
+      }
+
+      // 수정 모드 종료 및 폼 초기화
+      function finishEdit() {
+        editingId = null;
+        $('#bookForm')[0].reset();
+        $('#saveButton').text('도서 등록');
+      }
+
+      // 관리 버튼 생성 헬퍼
+      function createActionButton(label, action, bookId, extraClass) {
+        return $('<button type="button">')
+          .addClass('btn-action' + (extraClass ? ' ' + extraClass : ''))
+          .text(label)
+          .attr('data-action', action)
+          .attr('data-id', bookId);
+      }
+
+      // 도서 목록과 통계 카드를 화면에 다시 그림
+      function renderBooks() {
+        const $rows = $('#bookRows').empty();
+        const visible = selectedBooks();
+
+        if (visible.length === 0) {
+          $rows.append(
+            $('<tr>').append(
+              $('<td colspan="6" class="empty-row">').text('검색 결과가 없습니다.')
+            )
+          );
+        } else {
+          $.each(visible, function (index, book) {
+            const isBorrowed = book.status === 'borrowed';
+            const $tr = $('<tr>');
+
+            // 사용자 입력은 XSS 방지를 위해 .text()로 안전하게 출력
+            const $titleCell = $('<td>')
+              .append($('<div class="book-title">').text(book.title))
+              .append($('<div class="book-publisher">').text(book.publisher || '출판사 미입력'));
+
+            const $statusTag = $('<span>')
+              .addClass('status-tag' + (isBorrowed ? ' borrowed' : ''))
+              .text(isBorrowed ? '대출 중' : '대출 가능');
+
+            const borrowerText = isBorrowed
+              ? book.borrower + ' (' + book.borrowedAt + ')'
+              : '—';
+
+            const $actions = $('<div class="row-actions">')
+              .append(createActionButton('수정', 'edit', book.id))
+              .append(createActionButton('삭제', 'delete', book.id, 'danger'))
+              .append(
+                isBorrowed
+                  ? createActionButton('반납', 'return', book.id, 'return')
+                  : createActionButton('대출', 'borrow', book.id)
+              );
+
+            $tr.append($titleCell);
+            $tr.append($('<td>').text(book.author));
+            $tr.append($('<td>').text(book.isbn || '—'));
+            $tr.append($('<td>').append($statusTag));
+            $tr.append($('<td>').text(borrowerText));
+            $tr.append($('<td>').append($actions));
+
+            $rows.append($tr);
+          });
+        }
+
+        // 통계는 전체 books 배열 기준, 표시 권수는 필터링 결과 기준
+        const borrowedCount = books.filter(function (book) {
+          return book.status === 'borrowed';
+        }).length;
+
+        $('#totalCount').text(books.length);
+        $('#availableCount').text(books.length - borrowedCount);
+        $('#borrowedCount').text(borrowedCount);
+        $('#displayCount').text(visible.length + '권 표시');
+      }
+
+      // 도서 등록 및 수정 제출 이벤트 (버튼 클릭 & Enter 키 모두 처리)
+      $('#bookForm').on('submit', function (event) {
+        event.preventDefault();
+
+        const title = $('#titleInput').val().trim();
+        const author = $('#authorInput').val().trim();
+        const isbn = $('#isbnInput').val().trim();
+        const publisher = $('#publisherInput').val().trim();
+
+        if (!title || !author) {
+          showMessage('도서명과 저자를 입력하세요.', true);
+          return;
+        }
+
+        // ISBN 입력 시 하이픈·공백 제거 후 중복 검사 (수정 중에는 자기 자신 제외)
+        const normalized = normalizeISBN(isbn);
+        const isDuplicate = Boolean(normalized) && books.some(function (book) {
+          return normalizeISBN(book.isbn) === normalized && book.id !== editingId;
+        });
+
+        if (isDuplicate) {
+          showMessage('이미 등록된 ISBN입니다.', true);
+          return;
+        }
+
+        let successText = '';
+
+        if (editingId !== null) {
+          const target = books.find(function (item) {
+            return item.id === editingId;
+          });
+          if (!target) {
+            showMessage('수정할 도서를 찾을 수 없습니다.', true);
+            finishEdit();
+            return;
+          }
+          // 기존 대출 상태(status, borrower, borrowedAt)는 유지하고 기본 정보만 수정
+          Object.assign(target, { title: title, author: author, isbn: isbn, publisher: publisher });
+          successText = '도서 정보를 수정했습니다.';
+        } else {
+          books.push({
+            id: nextId(),
+            title: title,
+            author: author,
+            isbn: isbn,
+            publisher: publisher,
+            status: 'available',
+            borrower: '',
+            borrowedAt: ''
+          });
+          successText = '새 도서를 등록했습니다.';
+        }
+
+        finishEdit();
+        if (persist()) {
+          showMessage(successText);
+        }
+        renderBooks();
+      });
+
+      // 수정 취소 버튼 클릭
+      $('#cancelButton').on('click', function () {
+        const wasEditing = editingId !== null;
+        finishEdit();
+        showMessage(wasEditing ? '수정을 취소했습니다.' : '입력 내용을 초기화했습니다.');
+      });
+
+      // 실시간 검색 및 상태 필터 이벤트
+      $('#searchInput').on('input', renderBooks);
+      $('#statusFilter').on('change', renderBooks);
+
+      // 동적 생성 버튼 처리 (이벤트 위임)
+      $('#bookRows').on('click', 'button[data-action]', function () {
+        const id = Number($(this).attr('data-id'));
+        const action = $(this).attr('data-action');
+        const book = books.find(function (item) {
+          return item.id === id;
+        });
+
+        if (!book) {
+          return;
+        }
+
+        // 1) 수정 모드 진입
+        if (action === 'edit') {
+          editingId = id;
+          $('#titleInput').val(book.title);
+          $('#authorInput').val(book.author);
+          $('#isbnInput').val(book.isbn);
+          $('#publisherInput').val(book.publisher);
+          $('#saveButton').text('변경 저장');
+          $('#titleInput').trigger('focus');
+          showMessage('정보를 수정하고 변경 저장을 누르세요.');
+          return;
+        }
+
+        // 2) 도서 삭제
+        if (action === 'delete') {
+          if (book.status === 'borrowed') {
+            showMessage('대출 중인 도서는 반납 후 삭제할 수 있습니다.', true);
+            return;
+          }
+          if (!window.confirm('“' + book.title + '” 도서를 삭제할까요?')) {
+            return;
+          }
+          books = books.filter(function (item) {
+            return item.id !== id;
+          });
+          if (editingId === id) {
+            finishEdit();
+          }
+          if (persist()) {
+            showMessage('도서를 삭제했습니다.');
+          }
+          renderBooks();
+          return;
+        }
+
+        // 3) 도서 대출
+        if (action === 'borrow') {
+          if (book.status === 'borrowed') {
+            return;
+          }
+          const inputName = window.prompt('대출자 이름을 입력하세요.');
+          if (inputName === null) {
+            return;
+          }
+          const borrower = inputName.trim();
+          if (!borrower) {
+            showMessage('대출자 이름을 입력해야 합니다.', true);
+            return;
+          }
+          book.status = 'borrowed';
+          book.borrower = borrower;
+          book.borrowedAt = new Date().toLocaleDateString('ko-KR');
+          if (persist()) {
+            showMessage('“' + book.title + '” 도서를 ' + borrower + ' 님에게 대출했습니다.');
+          }
+          renderBooks();
+          return;
+        }
+
+        // 4) 도서 반납
+        if (action === 'return') {
+          if (book.status !== 'borrowed') {
+            return;
+          }
+          if (!window.confirm('“' + book.title + '” 도서를 반납 처리할까요?')) {
+            return;
+          }
+          book.status = 'available';
+          book.borrower = '';
+          book.borrowedAt = '';
+          if (persist()) {
+            showMessage('반납 처리했습니다.');
+          }
+          renderBooks();
+        }
+      });
+
+      // 초기 화면 렌더링
+      renderBooks();
+    });
+  </script>
+</body>
+</html>

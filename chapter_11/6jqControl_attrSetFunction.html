@@ -5,11 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>jQuery Basic</title>
-    <script src = "https://code.jquery.com/jquery-4.0.0.js">
+    <script src=https://code.jquery.com/jquery-3.8.0.js></script>
+    <script>
         $(document).ready(function () {
             $('img').attr({
                 alt: 'jQuery 라이브러리를 사용한 속성 지정',
-                src: function (index){
+                src: function (index) {
                     let size = (index + 1) * 100;
 
                     return 'http://via.placeholder.com/' + size + 'x100';
@@ -19,7 +20,7 @@
     </script>
 </head>
 
-<body> 
+<body>
     <h2>02 문서 객체 선택</h2>
     <h4>3.1속성 조작</h4>
     <ol>
